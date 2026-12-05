@@ -20,7 +20,7 @@ class cgDNA:
 #                       CLASS DEFINITION 
 #++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ###########################################################################
-    def __init__(self,sequence,ps='ps1'):
+    def __init__(self,sequence,ps='ps2_cgf'):
         if ps == 'ps1':
             self.paramset = 'cgDNA+ps1.mat'
         if ps == 'ps2_cur':
