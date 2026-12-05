@@ -7,6 +7,7 @@ Requires-Dist: logomaker>=0.8.7
 Requires-Dist: matplotlib>=3.11.2
 Requires-Dist: numpy>=2.5.3
 Requires-Dist: pandas>=3.0.6
+Requires-Dist: plotly>=5.0
 Requires-Dist: scipy>=1.18.1
 Requires-Dist: seaborn>=0.13.2
 Requires-Dist: tqdm>=4.70.1

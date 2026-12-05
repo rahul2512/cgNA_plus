@@ -83,6 +83,30 @@ Run `examples_i.py` in the `Examples` directory, and see `input.py` for basic de
 
 For more details, refer to the code in the `Functions` directory.
 
+### Interactive 2D coordinates
+
+`data.plot2D()` displays four interactive six-panel figures for intra,
+inter, Watson phosphate, and Crick phosphate coordinates. Pass additional
+structures to compare them, and use `RotDeg=1` for rotational coordinates in
+degrees or `LineWidth` to adjust the lines. For example:
+
+```python
+data.plot2D(other_data, RotDeg=1, LineWidth=2, savename="coordinates.html")
+```
+
+`savename` is optional; when provided, all four plots are saved together as a
+self-contained HTML file. If it has no extension, `.html` is added.
+
+### Interactive 3D structure
+
+`data.plot3D()` displays an interactive Plotly figure: drag to rotate, zoom,
+and hover over a base to see its strand and base-pair position. The legend
+identifies each base type and can be used to toggle it on or off.
+
+To save the interactive figure, use `data.plot3D(savename="structure.html")`.
+Nothing is saved by default; `.html` is added if the name has no extension.
+The 3D rigid-body renderer currently supports the A, C, G, and T base alphabet.
+
 ## Package Contents
 
 The package has four main directories:
@@ -101,8 +125,8 @@ There are also two text files: `README` (this file) and `INSTALLATION`.
 - **`frames.py`:** Given a ground-state coordinate vector in non-dimensional CURVES+ form, constructs a reference point and frame for each base on each DNA strand according to the Tsukuba convention.
 - **`seq_edit.py`:** Expands a compacted input sequence.
 - **`wcc.py`:** Given the input Watson strand, returns the Crick strand, or vice versa.
-- **`cgDNA2dplot.py`:** Plots the ground-state coordinates for all input sequences on the screen. To create publication-quality plots (`inter.png` and `intra.png`) at 1200 dpi, uncomment the last two lines of the script.
-- **`cgDNA3dplot.py`:** Plots a 3D reconstruction of the ground states as rigid bodies, coloured according to the sequence and Crick–Watson pairing. A 1200 dpi PNG can be created with the name `3D.png`.
+- **2D plotting:** `data.plot2D()` displays interactive ground-state coordinate plots.
+- **3D plotting:** `data.plot3D()` displays a 3D reconstruction of the ground state as interactive, sequence-coloured rigid bodies.
 - **`cgDNA_MonteCarlo.py`:** Draws a specified number of configurations from the cgDNA probability density function for the sequence(s) in the given Data structure. It also calculates apparent and dynamic persistence lengths and can provide tangent–tangent correlation data.
 - **`makepdb.py`:** Constructs ideal coordinates for the non-hydrogen atoms of each base according to the Tsukuba definition and writes them to a PDB file. Backbone atoms are not included.
 - **`shapes2vec.py`:** Reorders the coordinates of any configuration.

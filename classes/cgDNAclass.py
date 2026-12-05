@@ -4,15 +4,17 @@ import sys
 #from dsDNAclass import dsDNA
 
 from ..modules import cgDNAUtils as tools
-from .dsDNAclass import dsDNA
+from .dsDNAclass import dsDNA, _html_savepath
 
 import matplotlib.pyplot as plt
 import numpy as np
+import plotly.graph_objects as go
+import plotly.io as pio
+from plotly.colors import qualitative
+from plotly.subplots import make_subplots
 import scipy as sci
 import time
 from numpy import matlib as mb
-
-ang = "Å"
 
 class cgDNA:
 ###########################################################################
@@ -59,79 +61,75 @@ class cgDNA:
         self.Struct3D.ConstructFromShape(self.ground_state,self.seq)
 
 
-    def plot2D(self,*cgDNA,**kwargs):
-        Input = ['RotDeg','LineWidth']
-        RotDeg,LineWidth=0,1
-        for key, value in kwargs.items():
-            if value in Input:
-                exec(value+'='+key)
-            else:
-                print('Unkown input keyword: Possible keywords are: RotDeg (default = 0 ), LineWidth (defautl = 1)')
+    def plot2D(self, *cgDNA, RotDeg=0, LineWidth=1, savename=None):
+        """Display six-panel coordinate plots; optionally save them as HTML."""
+        if RotDeg not in (0, 1):
+            raise ValueError("RotDeg must be 0 (rad/5) or 1 (degrees).")
+        if LineWidth <= 0:
+            raise ValueError("LineWidth must be positive.")
+        if savename is not None:
+            savepath = _html_savepath(savename)
 
-        # Count how many DNA structures are passed in the arguments
-        l = len(cgDNA)  
-        y1=' ('+ang+')' #this is just the axes label ... tex code for Angstrom symbol
-        if RotDeg == 1:
-            y2=' ($^\circ$)'
-        elif RotDeg==0:
-            y2=' (rad/5)'
-        else:
-            print('Wrong value for the Keyword RotDeg.') 
-    
-        ss = {}
-        ss[0] = self
-        if l>1:
-            for k in range(l+1):
-                ss[k+1] = cgDNA[k]
-    
-        for k in range(l+1):
-            if RotDeg == 1:
-                intra_r,intra_t,pho_C_r,pho_C_t,inter_r,inter_t,pho_W_r,pho_W_t=tools.DecomposeCoord(ss[k].ground_state)
-                intra_r,intra_t,inter_r,inter_t=(36/np.pi)*intra_r,intra_t,(36/np.pi)*inter_r,inter_t      
-            elif RotDeg == 0:
-                intra_r,intra_t,pho_C_r,pho_C_t,inter_r,inter_t,pho_W_r,pho_W_t = tools.DecomposeCoord(ss[k].ground_state)
-            else:
-                print('Wrong value for the Keyword RotDeg.')
-                
-            x_intra,x_inter = range(1,ss[k].nbp+1),np.add(range(1,ss[k].nbp),0.5)
-            x_pho_W, x_pho_C = range(2,ss[k].nbp+1),range(1,ss[k].nbp)
-            
-            y_intra = np.append(intra_r,intra_t, axis=0)
-            for i in range(6):
-                plt.subplot(2, 3, i+1)
-                plt.plot(x_intra,y_intra[i,:])
-                plt.title('intra')
-            plt.show()
-            
-            y_inter = np.append(inter_r, inter_t, axis=0)    
-            for i in range(6):
-                plt.subplot(2,3,i+1)
-                plt.plot(x_inter,y_inter[i,:])
-                plt.title('inter')
-            plt.show()
-            
-            y_pho_W = np.append(pho_W_r, pho_W_t, axis=0)    
-            for i in range(6):
-                plt.subplot(2,3,i+1)
-                plt.plot(x_pho_W,y_pho_W[i,:])
-                plt.title('Watson')
-            plt.show()
+        structures = (self, *cgDNA)
+        coordinates = [tools.DecomposeCoord(structure.ground_state) for structure in structures]
+        panels = (
+            ("Intra", ("Buckle", "Propeller", "Opening", "Shear", "Stretch", "Stagger"), 0, 1),
+            ("Inter", ("Tilt", "Roll", "Twist", "Shift", "Slide", "Rise"), 4, 5),
+            ("Watson phosphate", ("Rotation 1", "Rotation 2", "Rotation 3", "Translation 1", "Translation 2", "Translation 3"), 6, 7),
+            ("Crick phosphate", ("Rotation 1", "Rotation 2", "Rotation 3", "Translation 1", "Translation 2", "Translation 3"), 2, 3),
+        )
+        rotation_unit = "degrees" if RotDeg else "rad/5"
+        figures = []
+        for title, names, rotation_index, translation_index in panels:
+            fig = make_subplots(rows=2, cols=3, subplot_titles=names)
+            for index, (structure, coords) in enumerate(zip(structures, coordinates)):
+                if title == "Intra":
+                    x = np.arange(1, structure.nbp + 1)
+                elif title == "Inter":
+                    x = np.arange(1, structure.nbp) + 0.5
+                elif title == "Watson phosphate":
+                    x = np.arange(2, structure.nbp + 1)
+                else:
+                    x = np.arange(1, structure.nbp)
+                rotations = coords[rotation_index] * (36 / np.pi if RotDeg else 1)
+                values = np.concatenate((rotations, coords[translation_index]), axis=0)
+                for i, name in enumerate(names):
+                    row, col = divmod(i, 3)
+                    unit = rotation_unit if i < 3 else "angstrom"
+                    fig.add_trace(go.Scatter(
+                        x=x, y=values[i], mode="lines+markers",
+                        name=f"Sequence {index + 1}", legendgroup=f"sequence-{index}",
+                        showlegend=i == 0 and len(structures) > 1,
+                        line=dict(width=LineWidth, color=qualitative.Plotly[index % len(qualitative.Plotly)]),
+                        hovertemplate=f"{name}<br>Position: %{{x}}<br>Value: %{{y}} {unit}<extra>Sequence {index + 1}</extra>",
+                    ), row=row + 1, col=col + 1)
+                    fig.update_xaxes(title_text="Base-pair position", row=row + 1, col=col + 1)
+                    if col == 0:
+                        fig.update_yaxes(title_text=unit, row=row + 1, col=col + 1)
+            fig.update_layout(title_text=title, height=650)
+            figures.append(fig)
 
-            y_pho_C = np.append(pho_C_r,pho_C_t, axis=0)    
-            for i in range(6):
-                plt.subplot(2,3,i+1)
-                plt.plot(x_pho_C,y_pho_C[i,:])
-                plt.title('Crick')
-            plt.show()		
+        if savename is not None:
+            plots = [
+                pio.to_html(fig, full_html=False, include_plotlyjs=True if i == 0 else False)
+                for i, fig in enumerate(figures)
+            ]
+            savepath.write_text(
+                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>"
+                + "\n".join(plots) + "</body></html>",
+                encoding="utf-8",
+            )
+        for fig in figures:
+            fig.show()
         
 
 ###########################################################################
 #                       3D PLOTS 
 ###########################################################################        
-    def plot3D(self):
+    def plot3D(self, savename=None):
         if self.Struct3D.empty :
             self.frames()
-        self.Struct3D.plot3D()
+        self.Struct3D.plot3D(savename=savename)
 
 ###########################################################################
 #                       MONTE CARLO

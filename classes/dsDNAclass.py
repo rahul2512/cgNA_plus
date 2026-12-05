@@ -1,11 +1,20 @@
 import sys
+from pathlib import Path
 #sys.path.append('./modules')
 #import cgDNAUtils as tools
 from ..modules import cgDNAUtils as tools
-from mpl_toolkits.mplot3d import Axes3D
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-import matplotlib.pyplot as plt
 import numpy as np 
+import plotly.graph_objects as go
+
+
+def _html_savepath(savename):
+    savepath = Path(savename)
+    if not savepath.suffix:
+        return savepath.with_suffix(".html")
+    if savepath.suffix.lower() != ".html":
+        raise ValueError("savename must have an .html extension.")
+    return savepath
+
 
 class dsDNA:
     
@@ -33,7 +42,7 @@ class dsDNA:
             self.Rc[i],self.rc[i] = Rc[i],rc[i]
             self.Rpw[i],self.rpw[i] = Rpw[i],rpw[i]
             self.Rpc[i],self.rpc[i] = Rpc[i],rpc[i]
-            
+ 
     def ConstructFromFrames(self,fraFile,pfraFile):
         return 0 
 
@@ -89,45 +98,54 @@ class dsDNA:
             colorC[i], RBC[i] = self.getBaseConfig(i, True)
         return RBC, colorC, RB, color
 
-    def plot3D(self,*arg):
+    def plot3D(self, savename=None):
+        """Display an interactive Plotly figure and optionally save it as HTML."""
         if self.empty:
-            print('The object is empty.')
-        else:
-            fig = plt.figure()
-            ax = Axes3D(fig)
-            nbp = self.nbp
-            
-            RBC, colorC, RB, color = self.getRigidBodies()
-            
-        #### The following loop will create rectangular patches which will represent the faces for base ####
-        #### The two loops are for watson and crick strands ####
-            for i in range(len(colorC)):
-                k, c, kc, cc = RB[i], color[i], RBC[i], colorC[i]
-                
-                x1, y1, z1 = [k[0][0], k[1][0], k[2][0], k[3][0]], [k[0][1], k[1][1], k[2][1], k[3][1]], [k[0][2], k[1][2], k[2][2], k[3][2]]
-                x2, y2, z2 = [k[4][0], k[5][0], k[6][0], k[7][0]], [k[4][1], k[5][1], k[6][1], k[7][1]], [k[4][2], k[5][2], k[6][2], k[7][2]]
-                f1, f2 = [list(zip(x1, y1, z1))], [list(zip(x2, y2, z2))]
-                
-                for i in f1, f2:
-                    alpha = 0.5
-                    fc = c
-                    pc = Poly3DCollection(i, alpha = alpha, facecolors = fc, linewidths = 1)
-                    ax.add_collection3d(pc)
-            
-                x1, y1, z1 = [kc[0][0], kc[1][0], kc[2][0], kc[3][0]], [kc[0][1], kc[1][1], kc[2][1], kc[3][1]], [kc[0][2], kc[1][2], kc[2][2], kc[3][2]]
-                x2, y2, z2 = [kc[4][0], kc[5][0], kc[6][0], kc[7][0]], [kc[4][1], kc[5][1], kc[6][1], kc[7][1]], [kc[4][2], kc[5][2], kc[6][2], kc[7][2]]
-            
-                f1, f2 = [list(zip(x1, y1, z1))], [list(zip(x2, y2, z2))]
-                for i in f1,f2:
-                    alpha = 0.5
-                    fc = cc
-                    pc = Poly3DCollection(i, alpha = alpha, facecolors = fc, linewidths = 1)
-                    ax.add_collection3d(pc)
-                
-            bb = np.amax(nbp)
-            ax.set_xlim(-1.75*bb, 1.75*bb)  # it optimizes the 3D plot view. 
-            ax.set_ylim(-1.75*bb, 1.75*bb)
-            ax.set_zlim(0, 3.5*bb)
-            #plt.axis(axes_opt) # ON or OFF
-            plt.savefig('./../Plots/3D.pdf', format = 'png', dpi = 1200)
-            plt.show()            
+            raise ValueError("Cannot plot an empty dsDNA object.")
+        if savename is not None:
+            savepath = _html_savepath(savename)
+
+        RBC, colorC, RB, color = self.getRigidBodies()
+        colors = {"r": "red", "b": "blue", "y": "yellow", "g": "green"}
+        triangles = np.array([
+            [0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7],
+            [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
+            [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7],
+        ])
+        groups = {}
+        for i in range(self.nbp):
+            for strand, base, vertices, base_color in (
+                ("Watson", self.seq[i], RB[i], color[i]),
+                ("Crick", tools.comp(self.seq[i]), RBC[i], colorC[i]),
+            ):
+                key = (base, base_color)
+                if key not in groups:
+                    groups[key] = {"vertices": [], "triangles": [], "hover": []}
+                group = groups[key]
+                offset = len(group["vertices"])
+                group["vertices"].extend(vertices)
+                group["triangles"].extend(triangles + offset)
+                group["hover"].extend([f"{strand} strand<br>Base {base}<br>Base pair {i + 1}"] * 8)
+
+        fig = go.Figure()
+        for (base, base_color), group in groups.items():
+            vertices = np.asarray(group["vertices"])
+            faces = np.asarray(group["triangles"])
+            fig.add_trace(go.Mesh3d(
+                x=vertices[:, 0], y=vertices[:, 1], z=vertices[:, 2],
+                i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+                color=colors[base_color], opacity=0.8,
+                name=base, showlegend=True,
+                text=group["hover"], hovertemplate="%{text}<extra></extra>",
+            ))
+        fig.update_layout(
+            scene=dict(
+                xaxis_title="x (angstrom)", yaxis_title="y (angstrom)",
+                zaxis_title="z (angstrom)", aspectmode="data",
+            ),
+            legend_title_text="Base",
+            margin=dict(l=0, r=0, b=0, t=30),
+        )
+        if savename is not None:
+            fig.write_html(savepath)
+        fig.show()
