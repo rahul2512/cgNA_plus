@@ -45,5 +45,4 @@ modules/__init__.py
 modules/cgDNAUtils.py
 modules/test_quaternions.py
 modules/untitled0.py
-tests/test_plot2d.py
-tests/test_plot3d.py
+tests/test_mc_plot3d.py

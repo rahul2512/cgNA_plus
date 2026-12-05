@@ -107,6 +107,11 @@ To save the interactive figure, use `data.plot3D(savename="structure.html")`.
 Nothing is saved by default; `.html` is added if the name has no extension.
 The 3D rigid-body renderer currently supports the A, C, G, and T base alphabet.
 
+For Monte Carlo centerlines, `data.MonteCarlo(NbrSamples, plot=True)` displays
+the samples in blue and the ground state in red. Pass `savename="samples.html"`
+to save the interactive plot. Static image export (for example, `.png` or
+`.pdf`) uses Plotly's Kaleido image-export support.
+
 ## Package Contents
 
 The package has four main directories:

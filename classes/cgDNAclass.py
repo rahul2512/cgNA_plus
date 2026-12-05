@@ -15,6 +15,7 @@ from plotly.subplots import make_subplots
 import scipy as sci
 import time
 from numpy import matlib as mb
+from pathlib import Path
 
 class cgDNA:
 ###########################################################################
@@ -43,6 +44,7 @@ class cgDNA:
         self.nbp = len(sequence)
         self.dofs = 24*self.nbp-18
         self.ground_state,self.stiff = tools.constructSeqParms(sequence,self.paramset)
+        self.mc_samples = None
         self.Struct3D = dsDNA()
         self.shapes = {}
         
@@ -134,25 +136,65 @@ class cgDNA:
 ###########################################################################
 #                       MONTE CARLO
 ###########################################################################
-    def MonteCarlo(self,NbrSamples,Drop_base=0):
+    def plot_mc_samples_3D(self, mc_samples, ground_state, savename=None):
+        """Display MC centerlines and the ground state, optionally saving the plot."""
+        x, y, z = [], [], []
+        for sample_idx in range(mc_samples.shape[1]):
+            _, r_sample, _, _, _, _, _, _, _, _ = tools.frames(
+                mc_samples[:, sample_idx]
+            )
+            coords = np.array([r_sample[k] for k in sorted(r_sample)])
+            x.extend([*coords[:, 0], None])
+            y.extend([*coords[:, 1], None])
+            z.extend([*coords[:, 2], None])
 
+        _, r_ground, _, _, _, _, _, _, _, _ = tools.frames(ground_state)
+        ground_coords = np.array([r_ground[k] for k in sorted(r_ground)])
+        fig = go.Figure()
+        if mc_samples.shape[1]:
+            fig.add_trace(go.Scatter3d(
+                x=x, y=y, z=z, mode="lines", name="MC samples",
+                line=dict(color="blue", width=2), opacity=0.25,
+            ))
+        fig.add_trace(go.Scatter3d(
+            x=ground_coords[:, 0], y=ground_coords[:, 1], z=ground_coords[:, 2],
+            mode="lines", name="Ground state", line=dict(color="red", width=7),
+        ))
+        fig.update_layout(
+            title=f"All {mc_samples.shape[1]} MC samples and ground state",
+            scene=dict(xaxis_title="x", yaxis_title="y", zaxis_title="z", aspectmode="data"),
+        )
+        if savename is not None:
+            suffix = Path(savename).suffix.lower()
+            if not suffix or suffix == ".html":
+                fig.write_html(_html_savepath(savename))
+            else:
+                fig.write_image(savename)
+        fig.show()
+
+    def MonteCarlo(self,NbrSamples,Drop_base=0, plot=False, savename=None):
         mu = np.zeros(self.dofs)
-        cov = np.identity(self.dofs)
-        
+        cov = np.identity(self.dofs)        
         conf = np.random.multivariate_normal(mu,cov,NbrSamples).T
         try:
             LT = sci.sparse.csc_matrix(np.linalg.cholesky(self.stiff.todense()).T)
         except:
             LT = sci.sparse.csc_matrix(np.linalg.cholesky(self.stiff).T)
+        self.mc_samples = np.add(sci.sparse.linalg.spsolve(LT,conf), mb.repmat(self.ground_state,1,1).T)
 
+        if plot:
+            self.plot_mc_samples_3D(self.mc_samples, self.ground_state, savename=savename)
+        return self
+    
+    def ttc_plot(self,NbrSamples,Drop_base=0):
+        self.MonteCarlo(NbrSamples,Drop_base=Drop_base)
+        s = self.mc_samples
         ttc = np.zeros(self.nbp-1-2*Drop_base)
-        s = np.add(sci.sparse.linalg.spsolve(LT,conf), mb.repmat(self.ground_state,1,1).T)
-
         mu0 = self.ground_state[Drop_base*24:(self.nbp-Drop_base)*24-18]
 
         R0 = np.identity(3)
         s = s[Drop_base*24:(self.nbp-Drop_base)*24-18]
-        for k in range(int(len(conf[0]))):              
+        for k in range(NbrSamples):              
             ttc += tools.TanTan(s[:,k],R0)
 
         tt0 = tools.TanTan(mu0,R0)
