@@ -21,6 +21,13 @@ import matplotlib.colors as mcolors
 from importlib.resources import files
 import scipy.io
 
+def comp(base):
+        complements = {
+            "C": "G", "G": "C", "M": "N", "N": "M", "H": "K",
+            "K": "H", "A": "T", "T": "A", "Y": "R", "R": "Y",
+        }
+        return ''.join(complements[base] for base in reversed(base))
+
 def load_parameters(ps_name):
     resource = files("cgNA_plus").joinpath("Parametersets", ps_name)
 

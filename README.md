@@ -112,6 +112,33 @@ the samples in blue and the ground state in red. Pass `savename="samples.html"`
 to save the interactive plot. Static image export (for example, `.png` or
 `.pdf`) uses Plotly's Kaleido image-export support.
 
+After `MonteCarlo`, `data.mc_samples` is a pandas DataFrame with coordinates
+as rows and samples as columns. Select a sample with
+`data.mc_samples.iloc[:, 0]`; use `.to_numpy()` when an array is needed.
+`ttc_plot` likewise returns its trimmed samples as a DataFrame.
+
+### Trajectory PDB files
+
+Create a trajectory PDB file containing all Monte Carlo samples separated by
+MODEL/ENDMDL records:
+
+```python
+data.MonteCarlo(NbrSamples=100)
+data.make_traj(savename="trajectory.pdb")
+```
+
+The trajectory includes the ground state as the first frame by default. To
+exclude it, pass `include_ground_state=False`. The file is saved to the
+`../output_pdb/` directory and can be opened in molecular visualization tools
+(for example, PyMOL, VMD) to animate the ensemble of conformations.
+
+You can also pass explicit samples:
+
+```python
+custom_samples = data.mc_samples.iloc[:, [0, 1, 5]]  # Select specific samples
+data.make_traj(mc_samples=custom_samples, savename="subset.pdb")
+```
+
 ## Package Contents
 
 The package has four main directories:

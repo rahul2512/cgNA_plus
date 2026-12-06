@@ -1,13 +1,11 @@
 import sys
-#sys.path.append('./modules')
-#import cgDNAUtils as tools
-#from dsDNAclass import dsDNA
-
 from ..modules import cgDNAUtils as tools
 from .dsDNAclass import dsDNA, _html_savepath
+from ..modules.fill_in_atoms import fit_atomistic_coords2, dicts_to_amber_pdb_df, save_pdb_df
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 from plotly.colors import qualitative
@@ -26,20 +24,44 @@ class cgDNA:
     def __init__(self,sequence,ps='ps2_cgf'):
         if ps == 'ps1':
             self.paramset = 'cgDNA+ps1.mat'
+            self.NA = "DNA"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence)
         if ps == 'ps2_cur':
             self.paramset = 'cgDNA+_Curves_BSTJ_10mus_FS.mat'
+            self.NA = "DNA"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence)
         if ps == 'ps2_cgf':
             self.paramset = 'Prmset_cgDNA+_CGF_10mus_int_12mus_ends.mat'
+            self.NA = "DNA"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence)
         if ps == 'ps_rna':
             self.paramset = 'Prmset_cgRNA+_OL3_CGF_10mus_int_12mus_ends.mat'
+            self.NA = "RNA"
+            self.wseq = sequence.replace("T", "U")
+            self.cseq = tools.comp(sequence).replace("T", "U")
         if ps == 'ps_hyb':
             self.paramset = 'cgHYB+_CGF_OL3_BSC1_10mus_FS_GC_ends.mat'
+            self.NA = "HYB"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence).replace("T", "U")
         if ps == 'ps_mdna':
             self.paramset = 'Dimethylated-hemi.mat'
+            self.NA = "MDNA"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence)
         if ps == 'ps_hdna':
             self.paramset = 'Dihmethylated-hemi.mat'
+            self.NA = "HDNA"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence)
         if ps == 'dna_mle':
             self.paramset = 'cgDNA+_MLE_ends12mus_ends_CGF_BSC1.mat'
+            self.NA = "DNA"
+            self.wseq = sequence
+            self.cseq = tools.comp(sequence)
         self.seq = sequence
         self.nbp = len(sequence)
         self.dofs = 24*self.nbp-18
@@ -136,8 +158,21 @@ class cgDNA:
 ###########################################################################
 #                       MONTE CARLO
 ###########################################################################
-    def plot_mc_samples_3D(self, mc_samples, ground_state, savename=None):
-        """Display MC centerlines and the ground state, optionally saving the plot."""
+    def plot_mc_samples_3D(self, mc_samples, ground_state, savename=None, show_axes=False):
+        """Display MC centerlines and the ground state, optionally saving the plot.
+        
+        Parameters
+        ----------
+        mc_samples : array-like
+            Monte Carlo samples array
+        ground_state : array-like
+            Ground state configuration
+        savename : str, optional
+            Filename to save the plot
+        show_axes : bool, default True
+            Whether to show the 3D axes
+        """
+        mc_samples = np.asarray(mc_samples)
         x, y, z = [], [], []
         for sample_idx in range(mc_samples.shape[1]):
             _, r_sample, _, _, _, _, _, _, _, _ = tools.frames(
@@ -154,15 +189,31 @@ class cgDNA:
         if mc_samples.shape[1]:
             fig.add_trace(go.Scatter3d(
                 x=x, y=y, z=z, mode="lines", name="MC samples",
-                line=dict(color="blue", width=2), opacity=0.25,
+                line=dict(color="blue", width=1), opacity=0.15,
             ))
         fig.add_trace(go.Scatter3d(
             x=ground_coords[:, 0], y=ground_coords[:, 1], z=ground_coords[:, 2],
             mode="lines", name="Ground state", line=dict(color="red", width=7),
         ))
+        
+        # Configure scene with axes visibility
+        scene_config = dict(aspectmode="data")
+        if not show_axes:
+            scene_config.update(dict(
+                xaxis=dict(visible=False),
+                yaxis=dict(visible=False),
+                zaxis=dict(visible=False),
+            ))
+        else:
+            scene_config.update(dict(
+                xaxis_title="x", yaxis_title="y", zaxis_title="z"
+            ))
+        
         fig.update_layout(
             title=f"All {mc_samples.shape[1]} MC samples and ground state",
-            scene=dict(xaxis_title="x", yaxis_title="y", zaxis_title="z", aspectmode="data"),
+            scene=scene_config,
+            plot_bgcolor="white",
+            paper_bgcolor="white",
         )
         if savename is not None:
             suffix = Path(savename).suffix.lower()
@@ -180,22 +231,28 @@ class cgDNA:
             LT = sci.sparse.csc_matrix(np.linalg.cholesky(self.stiff.todense()).T)
         except:
             LT = sci.sparse.csc_matrix(np.linalg.cholesky(self.stiff).T)
-        self.mc_samples = np.add(sci.sparse.linalg.spsolve(LT,conf), mb.repmat(self.ground_state,1,1).T)
+        solved = np.asarray(sci.sparse.linalg.spsolve(LT,conf)).reshape(self.dofs, NbrSamples)
+        samples = np.add(solved, mb.repmat(self.ground_state,1,1).T)
+        self.mc_samples = pd.DataFrame(
+            samples,
+            index=pd.RangeIndex(self.dofs, name="coordinate"),
+            columns=pd.RangeIndex(NbrSamples, name="sample"),
+        )
 
         if plot:
             self.plot_mc_samples_3D(self.mc_samples, self.ground_state, savename=savename)
         return self
     
-    def ttc_plot(self,NbrSamples,Drop_base=0):
-        self.MonteCarlo(NbrSamples,Drop_base=Drop_base)
+    def ttc_plot(self,NbrSamples,Drop_base=0, plot=False):
+        self.MonteCarlo(NbrSamples,Drop_base=Drop_base, plot=plot)
         s = self.mc_samples
         ttc = np.zeros(self.nbp-1-2*Drop_base)
         mu0 = self.ground_state[Drop_base*24:(self.nbp-Drop_base)*24-18]
 
         R0 = np.identity(3)
-        s = s[Drop_base*24:(self.nbp-Drop_base)*24-18]
+        s = s.iloc[Drop_base*24:(self.nbp-Drop_base)*24-18]
         for k in range(NbrSamples):              
-            ttc += tools.TanTan(s[:,k],R0)
+            ttc += tools.TanTan(s.iloc[:, k].to_numpy(),R0)
 
         tt0 = tools.TanTan(mu0,R0)
         ttc = np.divide(ttc,NbrSamples)
@@ -211,8 +268,109 @@ class cgDNA:
 ###########################################################################
 #                       MAKE PDB  
 ###########################################################################                
-    def makePDB(self):
-        self.test = 4
+    def makePDB(self, savename='../output_pdb/ground_state_output.pdb'):
+        _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = tools.frames(self.ground_state)
+        Bw = fit_atomistic_coords2(Rw , rw , self.wseq)
+        ###### following ensures the crick strand is reversed to match the complementary sequence orientation
+        Bc = fit_atomistic_coords2(Rc, rc , self.cseq[::-1], flipR=True)
+        Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*self.nbp)
+        Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*self.nbp)
+
+        dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pw,
+                            crick_bases = Bc, crick_phosphates = Pc, watson_sequence = self.wseq, crick_sequence = self.cseq,
+                            watson_sugar = None, crick_sugar = None, molecule=self.NA)
+        save_pdb_df(dd, savename)
+        return dd
+
+    def make_traj(self, mc_samples=None, include_ground_state=True, savename='../output_pdb/trajectory.pdb'):
+        """Create a trajectory PDB file from Monte Carlo samples separated by MODEL/ENDMDL records.
+        
+        Parameters
+        ----------
+        mc_samples : pd.DataFrame or np.ndarray, optional
+            Monte Carlo samples with shape (dofs, NbrSamples). If None, uses self.mc_samples.
+        include_ground_state : bool, default True
+            If True, include ground state as the first frame in trajectory.
+        savename : str, default 'trajectory.pdb'
+            Output PDB filename. Will be saved to ../output_pdb/ directory.
+        
+        Returns
+        -------
+        None
+            Saves trajectory PDB file with all frames separated by MODEL/ENDMDL records.
+        """
+        if mc_samples is None:
+            mc_samples = self.mc_samples
+        
+        if mc_samples is None:
+            raise ValueError("No MC samples provided. Run MonteCarlo() first or pass mc_samples.")
+        
+        mc_samples = np.asarray(mc_samples)
+        
+        pdb_lines = []
+        pdb_lines.append("HEADER    TRAJECTORY FROM MONTE CARLO SAMPLES")
+        pdb_lines.append("REMARK    Generated by cgDNA+ make_traj()")
+        
+        frame_num = 1
+        
+        # Add ground state if requested
+        if include_ground_state:
+            _, _, Rc, rc, Rw, rw, Rpw, rpw, Rpc, rpc = tools.frames(self.ground_state)
+            Bw = fit_atomistic_coords2(Rw, rw, self.seq)
+            Bc = fit_atomistic_coords2(Rc, rc, tools.comp(self.seq)[::-1], flipR=True)
+            Pw = fit_atomistic_coords2(Rpw, rpw, 'P' * self.nbp)
+            Pc = fit_atomistic_coords2(Rpc, rpc, 'P' * self.nbp)
+            
+            dd = dicts_to_amber_pdb_df(watson_bases=Bw, watson_phosphates=Pw,
+                                       crick_bases=Bc, crick_phosphates=Pc, 
+                                       sequence=self.seq, watson_sugar=None, crick_sugar=None)
+            
+            pdb_lines.append(f"MODEL        {frame_num}")
+            for _, row in dd.iterrows():
+                if pd.notna(row['x']) and pd.notna(row['y']) and pd.notna(row['z']):
+                    pdb_line = (f"ATOM  {int(row['serial']):5d}  {row['name']:<4} {row['resname']:<3} "
+                               f"{row['chain']:1} {int(row['resseq']):4d}    "
+                               f"{float(row['x']):8.3f}{float(row['y']):8.3f}{float(row['z']):8.3f}"
+                               f"  {float(row['occupancy']):5.2f}{float(row['tempfactor']):5.2f}           {row['element']:>2}")
+                    pdb_lines.append(pdb_line)
+            pdb_lines.append("ENDMDL")
+            frame_num += 1
+        
+        # Add all MC samples
+        num_samples = mc_samples.shape[1]
+        for sample_idx in range(num_samples):
+            _, _, Rc, rc, Rw, rw, Rpw, rpw, Rpc, rpc = tools.frames(mc_samples[:, sample_idx])
+            Bw = fit_atomistic_coords2(Rw, rw, self.seq)
+            Bc = fit_atomistic_coords2(Rc, rc, tools.comp(self.seq)[::-1], flipR=True)
+            Pw = fit_atomistic_coords2(Rpw, rpw, 'P' * self.nbp)
+            Pc = fit_atomistic_coords2(Rpc, rpc, 'P' * self.nbp)
+            
+            dd = dicts_to_amber_pdb_df(watson_bases=Bw, watson_phosphates=Pw,
+                                       crick_bases=Bc, crick_phosphates=Pc, 
+                                       sequence=self.seq, watson_sugar=None, crick_sugar=None)
+            
+            pdb_lines.append(f"MODEL        {frame_num}")
+            for _, row in dd.iterrows():
+                if pd.notna(row['x']) and pd.notna(row['y']) and pd.notna(row['z']):
+                    pdb_line = (f"ATOM  {int(row['serial']):5d}  {row['name']:<4} {row['resname']:<3} "
+                               f"{row['chain']:1} {int(row['resseq']):4d}    "
+                               f"{float(row['x']):8.3f}{float(row['y']):8.3f}{float(row['z']):8.3f}"
+                               f"  {float(row['occupancy']):5.2f}{float(row['tempfactor']):5.2f}           {row['element']:>2}")
+                    pdb_lines.append(pdb_line)
+            pdb_lines.append("ENDMDL")
+            frame_num += 1
+        
+        pdb_lines.append("END")
+        
+        # Write to file
+        output_path = Path(savename)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text('\n'.join(pdb_lines) + '\n')
+        print(f"Trajectory PDB saved to {output_path} with {frame_num - 1} frames")
+
+
+
+
 
 ###########################################################################
 #                       ADDOTHERSHAPES  
