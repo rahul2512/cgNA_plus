@@ -98,7 +98,7 @@ class dsDNA:
             colorC[i], RBC[i] = self.getBaseConfig(i, True)
         return RBC, colorC, RB, color
 
-    def plot3D(self, savename=None):
+    def plot3D(self, savename=None, show_background=True):
         """Display an interactive Plotly figure and optionally save it as HTML."""
         if self.empty:
             raise ValueError("Cannot plot an empty dsDNA object.")
@@ -142,10 +142,19 @@ class dsDNA:
             scene=dict(
                 xaxis_title="x (angstrom)", yaxis_title="y (angstrom)",
                 zaxis_title="z (angstrom)", aspectmode="data",
+                xaxis=dict(showbackground=show_background, visible=show_background),
+                yaxis=dict(showbackground=show_background, visible=show_background),
+                zaxis=dict(showbackground=show_background, visible=show_background),
             ),
             legend_title_text="Base",
             margin=dict(l=0, r=0, b=0, t=30),
         )
+        if not show_background:
+            fig.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                scene_bgcolor="rgba(0,0,0,0)",
+            )
         if savename is not None:
             fig.write_html(savepath)
         fig.show()

@@ -45,5 +45,3 @@ modules/__init__.py
 modules/cgDNAUtils.py
 modules/fill_in_atoms.py
 modules/test_quaternions.py
-tests/test_make_traj.py
-tests/test_mc_plot3d.py

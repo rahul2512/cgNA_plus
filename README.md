@@ -105,6 +105,8 @@ identifies each base type and can be used to toggle it on or off.
 
 To save the interactive figure, use `data.plot3D(savename="structure.html")`.
 Nothing is saved by default; `.html` is added if the name has no extension.
+Set `show_background=False` to hide the 3D scene backgrounds and make the
+figure canvas transparent.
 The 3D rigid-body renderer currently supports the A, C, G, and T base alphabet.
 
 For Monte Carlo centerlines, `data.MonteCarlo(NbrSamples, plot=True)` displays

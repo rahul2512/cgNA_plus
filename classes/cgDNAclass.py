@@ -150,10 +150,10 @@ class cgDNA:
 ###########################################################################
 #                       3D PLOTS 
 ###########################################################################        
-    def plot3D(self, savename=None):
+    def plot3D(self, savename=None, show_background=True):
         if self.Struct3D.empty :
             self.frames()
-        self.Struct3D.plot3D(savename=savename)
+        self.Struct3D.plot3D(savename=savename, show_background=show_background)
 
 ###########################################################################
 #                       MONTE CARLO
