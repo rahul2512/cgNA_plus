@@ -1,7 +1,8 @@
 import sys
 from ..modules import cgDNAUtils as tools
 from .dsDNAclass import dsDNA, _html_savepath
-from ..modules.fill_in_atoms import fit_atomistic_coords2, dicts_to_amber_pdb_df, save_pdb_df
+from ..modules.fill_in_atoms import fit_atomistic_coords2, dicts_to_amber_pdb_df, save_pdb_df, add_terminal_oxygens
+from ..modules.cgnaplus_sugar import sugar_for_pdb, load_sugar_models, o3_to_bonded_residue
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -275,12 +276,21 @@ class cgDNA:
         Bc = fit_atomistic_coords2(Rc, rc , self.cseq[::-1], flipR=True)
         Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*self.nbp)
         Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*self.nbp)
+        sugar_models = load_sugar_models()
+        watson_sugar, crick_sugar = sugar_for_pdb(self.wseq, self.ground_state, sugar_models)
+        Pws, Pcs = o3_to_bonded_residue(Pw, Pc)
+        Pws = add_terminal_oxygens(Pws, watson_sugar)
+        Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
+        tmp = {"watson_sugar": watson_sugar, "crick_sugar": crick_sugar, 
+               "watson_bases": Bw, "crick_bases": Bc ,
+               "watson_phosphates": Pw, "crick_phosphates": Pc, 
+               "watson_bonded_phosphates": Pws, "crick_bonded_phosphates": Pcs}
 
-        dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pw,
-                            crick_bases = Bc, crick_phosphates = Pc, watson_sequence = self.wseq, crick_sequence = self.cseq,
-                            watson_sugar = None, crick_sugar = None, molecule=self.NA)
+        dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
+                            crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = self.wseq, crick_sequence = self.cseq,
+                            watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=self.NA)
         save_pdb_df(dd, savename)
-        return dd
+        return dd, tmp
 
     def make_traj(self, mc_samples=None, include_ground_state=True, savename='../output_pdb/trajectory.pdb'):
         """Create a trajectory PDB file from Monte Carlo samples separated by MODEL/ENDMDL records.

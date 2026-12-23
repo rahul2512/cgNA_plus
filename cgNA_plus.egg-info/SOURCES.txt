@@ -15,11 +15,13 @@ pyproject.toml
 ./classes/cgDNAclass.py
 ./classes/dsDNAclass.py
 ./modules/E_transform.py
+./modules/Ideal_coords_2.py
 ./modules/Init_MD.py
 ./modules/MD_analysis.py
 ./modules/RotationUtils.py
 ./modules/__init__.py
 ./modules/cgDNAUtils.py
+./modules/cgnaplus_sugar.py
 ./modules/fill_in_atoms.py
 ./modules/test_quaternions.py
 Parametersets/Di_hmethyl_methylated-hemi_combine.mat
@@ -38,10 +40,12 @@ classes/__init__.py
 classes/cgDNAclass.py
 classes/dsDNAclass.py
 modules/E_transform.py
+modules/Ideal_coords_2.py
 modules/Init_MD.py
 modules/MD_analysis.py
 modules/RotationUtils.py
 modules/__init__.py
 modules/cgDNAUtils.py
+modules/cgnaplus_sugar.py
 modules/fill_in_atoms.py
 modules/test_quaternions.py

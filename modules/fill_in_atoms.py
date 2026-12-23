@@ -95,6 +95,56 @@ ideal_atoms_all = {
 }
 
 
+def add_terminal_oxygens(phosphates, sugar, crick=False):
+    result = {key: value.copy() for key, value in phosphates.items()}
+    indices = sorted(sugar.index, reverse=crick)  # 5' -> 3'
+
+    if len(indices) < 2:
+        raise ValueError("At least two residues are required")
+
+    ends = [
+        # terminal, neighbor, oxygen, sugar anchors
+        (indices[0], indices[1], "O5'", ("C5", "C4", "O4")),
+        (indices[-1], indices[-2], "O3'", ("C3", "C4", "C2")),
+    ]
+
+    for target, neighbor, oxygen, anchors in ends:
+        if target in result and oxygen in result[target].index:
+            continue
+
+        def sugar_coords(index):
+            columns = [
+                f"{atom}p{axis}"
+                for atom in anchors
+                for axis in "xyz"
+            ]
+            return sugar.loc[index, columns].to_numpy(dtype=float).reshape(3, 3)
+
+        source = sugar_coords(neighbor)
+        destination = sugar_coords(target)
+
+        u, _, vt = np.linalg.svd(
+            (source - source.mean(axis=0)).T
+            @ (destination - destination.mean(axis=0))
+        )
+        correction = np.eye(3)
+        correction[-1, -1] = np.linalg.det(u @ vt)
+        rotation = u @ correction @ vt
+
+        neighbor_oxygen = result[neighbor].loc[oxygen].to_numpy(dtype=float)
+
+        direction = (neighbor_oxygen - source[0]) @ rotation
+        direction /= np.linalg.norm(direction)
+        position = destination[0] + 1.43 * direction
+
+        columns = result[target].columns if target in result else result[neighbor].columns
+        row = pd.DataFrame([position], index=[oxygen], columns=columns)
+        result[target] = (
+            pd.concat([result[target], row]) if target in result else row
+        )
+
+    return result
+
 def fit_atomistic_coords(rot,trans,seq):
     c = {}
     for enum,k in enumerate(rot.keys()):
@@ -134,6 +184,7 @@ def dicts_to_amber_pdb_df(
     crick_chain: str = "B",
     prime_names: bool = True,
     include_c1p: bool = True,
+    crick_3to5: bool = True,
     deduplicate_c1p: bool = True,
     mark_3prime_end: bool = True,
     occupancy: float = 1.00,
@@ -280,6 +331,9 @@ def dicts_to_amber_pdb_df(
         | set(crick_bases.keys())
         | sugar_zero_based_indices(crick_sugar)
     )
+
+    if crick_3to5:
+        c_indices = list(reversed(c_indices))
 
     strands = [
         (watson_chain, watson_seq_5to3, watson_phosphates, watson_sugar, watson_bases, w_indices),

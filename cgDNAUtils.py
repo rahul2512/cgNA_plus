@@ -21,6 +21,17 @@ plt.rcParams["axes.edgecolor"] = "0.15"
 plt.rcParams["axes.linewidth"]  = 0.5
 plt.rcParams['axes.facecolor'] = 'white'
 
+
+sugar_atom_label = [
+                    'C5px', 'C5py', 'C5pz',
+                    'C4px', 'C4py', 'C4pz',
+                    'O4px', 'O4py', 'O4pz',
+                    'C1px', 'C1py', 'C1pz',
+                    'C3px', 'C3py', 'C3pz',
+                    'C2px', 'C2py', 'C2pz'
+                        ]
+
+
 def constructSeqParms(sequence,ps_name):
 
     ps = scipy.io.loadmat(path + '/Parametersets/' + ps_name)
