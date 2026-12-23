@@ -278,19 +278,19 @@ class cgDNA:
         Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*self.nbp)
         sugar_models = load_sugar_models()
         watson_sugar, crick_sugar = sugar_for_pdb(self.wseq, self.ground_state, sugar_models)
-        Pws, Pcs = o3_to_bonded_residue(Pw, Pc)
+        Pws, Pcs = o3_to_bonded_residue(Pw, Pc) ### shifts the O3'
         Pws = add_terminal_oxygens(Pws, watson_sugar)
         Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
-        tmp = {"watson_sugar": watson_sugar, "crick_sugar": crick_sugar, 
-               "watson_bases": Bw, "crick_bases": Bc ,
-               "watson_phosphates": Pw, "crick_phosphates": Pc, 
-               "watson_bonded_phosphates": Pws, "crick_bonded_phosphates": Pcs}
+        # tmp = {"watson_sugar": watson_sugar, "crick_sugar": crick_sugar, 
+        #        "watson_bases": Bw, "crick_bases": Bc ,
+        #        "watson_phosphates": Pw, "crick_phosphates": Pc, 
+        #        "watson_bonded_phosphates": Pws, "crick_bonded_phosphates": Pcs}
 
         dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
                             crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = self.wseq, crick_sequence = self.cseq,
                             watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=self.NA)
         save_pdb_df(dd, savename)
-        return dd, tmp
+        return dd
 
     def make_traj(self, mc_samples=None, include_ground_state=True, savename='../output_pdb/trajectory.pdb'):
         """Create a trajectory PDB file from Monte Carlo samples separated by MODEL/ENDMDL records.
