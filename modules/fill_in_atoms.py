@@ -1,5 +1,7 @@
 import numpy as np
 import pandas as pd
+from .cgnaplus_sugar import sugar_for_pdb, load_sugar_models, o3_to_bonded_residue
+from .cgDNAUtils import frames
 ####### Ideal coordinate matrix 
 A = np.array([
               [-2.479, 5.346, 0.000],     # C1'
@@ -454,3 +456,20 @@ def save_pdb_df(df: pd.DataFrame, filepath: str, include_end: bool = True) -> st
         f.write("\n".join(lines) + "\n")
 
     return filepath
+
+
+def _prepare_for_pdb(ground_state, wseq, cseq, nbp, NA, sugar_models):
+    _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = frames(ground_state)
+    Bw = fit_atomistic_coords2(Rw , rw , wseq)
+    ###### following ensures the crick strand is reversed to match the complementary sequence orientation
+    Bc = fit_atomistic_coords2(Rc, rc , cseq[::-1], flipR=True)
+    Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*nbp)
+    Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*nbp)
+    watson_sugar, crick_sugar = sugar_for_pdb(wseq, ground_state, sugar_models)
+    Pws, Pcs = o3_to_bonded_residue(Pw, Pc) ### shifts the O3'
+    Pws = add_terminal_oxygens(Pws, watson_sugar)
+    Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
+    dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
+                        crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = wseq, crick_sequence = cseq,
+                        watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=NA)
+    return dd

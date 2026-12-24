@@ -1,8 +1,8 @@
 import sys
 from ..modules import cgDNAUtils as tools
 from .dsDNAclass import dsDNA, _html_savepath
-from ..modules.fill_in_atoms import fit_atomistic_coords2, dicts_to_amber_pdb_df, save_pdb_df, add_terminal_oxygens
-from ..modules.cgnaplus_sugar import sugar_for_pdb, load_sugar_models, o3_to_bonded_residue
+from ..modules.fill_in_atoms import  save_pdb_df, _prepare_for_pdb
+from ..modules.cgnaplus_sugar import load_sugar_models 
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -269,22 +269,6 @@ class cgDNA:
 ###########################################################################
 #                       MAKE PDB  
 ###########################################################################     
-    def _prepare_for_pdb(ground_state, wseq, cseq, nbp, NA, sugar_models):
-        _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = tools.frames(ground_state)
-        Bw = fit_atomistic_coords2(Rw , rw , wseq)
-        ###### following ensures the crick strand is reversed to match the complementary sequence orientation
-        Bc = fit_atomistic_coords2(Rc, rc , cseq[::-1], flipR=True)
-        Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*nbp)
-        Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*nbp)
-        watson_sugar, crick_sugar = sugar_for_pdb(wseq, ground_state, sugar_models)
-        Pws, Pcs = o3_to_bonded_residue(Pw, Pc) ### shifts the O3'
-        Pws = add_terminal_oxygens(Pws, watson_sugar)
-        Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
-        dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
-                            crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = wseq, crick_sequence = cseq,
-                            watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=NA)
-        return dd
-
 
     def makePDB(self, savename='../output_pdb/ground_state_output.pdb', sugar_models=None):
         if sugar_models is None:
@@ -294,24 +278,11 @@ class cgDNA:
             print("Using the following commands to load sugar models:")
             print("from cgNA_plus.modules.cgnaplus_sugar import load_sugar_models")
             print("sugar_models = load_sugar_models()")
-        # _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = tools.frames(self.ground_state)
-        # Bw = fit_atomistic_coords2(Rw , rw , self.wseq)
-        # ###### following ensures the crick strand is reversed to match the complementary sequence orientation
-        # Bc = fit_atomistic_coords2(Rc, rc , self.cseq[::-1], flipR=True)
-        # Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*self.nbp)
-        # Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*self.nbp)
-        # watson_sugar, crick_sugar = sugar_for_pdb(self.wseq, self.ground_state, sugar_models)
-        # Pws, Pcs = o3_to_bonded_residue(Pw, Pc) ### shifts the O3'
-        # Pws = add_terminal_oxygens(Pws, watson_sugar)
-        # Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
-        # dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
-        #                     crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = self.wseq, crick_sequence = self.cseq,
-        #                     watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=self.NA)
-        dd = self._prepare_for_pdb(ground_state=self.ground_state, wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)
+        dd = _prepare_for_pdb(ground_state=self.ground_state, wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)
         save_pdb_df(dd, savename)
         return dd
 
-    def make_traj(self, mc_samples=None, include_ground_state=True, savename='../output_pdb/trajectory.pdb'):
+    def make_traj(self, NbrSamples=100, include_ground_state=True, savename='../output_pdb/trajectory.pdb', sugar_models=None):
         """Create a trajectory PDB file from Monte Carlo samples separated by MODEL/ENDMDL records.
         
         Parameters
@@ -328,32 +299,30 @@ class cgDNA:
         None
             Saves trajectory PDB file with all frames separated by MODEL/ENDMDL records.
         """
-        if mc_samples is None:
-            mc_samples = self.mc_samples
-        
-        if mc_samples is None:
-            raise ValueError("No MC samples provided. Run MonteCarlo() first or pass mc_samples.")
-        
-        mc_samples = np.asarray(mc_samples)
+        if sugar_models is None:
+            sugar_models = load_sugar_models()
+            print("Sugar model loaded but for optimal performance, " \
+            "consider providing pre-loaded sugar models.")
+            print("Using the following commands to load sugar models:")
+            print("from cgNA_plus.modules.cgnaplus_sugar import load_sugar_models")
+            print("sugar_models = load_sugar_models()")
+
+        if self.mc_samples is None:
+            self.MonteCarlo(NbrSamples=NbrSamples)
+            print("No Monte Carlo run was performed. Running Monte Carlo now using default or user provided parameters." \
+            "NbrSamples = " + str(NbrSamples))
+                    
+        mc_samples = np.asarray(self.mc_samples)
         
         pdb_lines = []
         pdb_lines.append("HEADER    TRAJECTORY FROM MONTE CARLO SAMPLES")
         pdb_lines.append("REMARK    Generated by cgDNA+ make_traj()")
         
         frame_num = 1
-        
         # Add ground state if requested
         if include_ground_state:
-            _, _, Rc, rc, Rw, rw, Rpw, rpw, Rpc, rpc = tools.frames(self.ground_state)
-            Bw = fit_atomistic_coords2(Rw, rw, self.seq)
-            Bc = fit_atomistic_coords2(Rc, rc, tools.comp(self.seq)[::-1], flipR=True)
-            Pw = fit_atomistic_coords2(Rpw, rpw, 'P' * self.nbp)
-            Pc = fit_atomistic_coords2(Rpc, rpc, 'P' * self.nbp)
-            
-            dd = dicts_to_amber_pdb_df(watson_bases=Bw, watson_phosphates=Pw,
-                                       crick_bases=Bc, crick_phosphates=Pc, 
-                                       sequence=self.seq, watson_sugar=None, crick_sugar=None)
-            
+            print("First frame: ground state ... ")
+            dd = _prepare_for_pdb(ground_state=self.ground_state, wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)            
             pdb_lines.append(f"MODEL        {frame_num}")
             for _, row in dd.iterrows():
                 if pd.notna(row['x']) and pd.notna(row['y']) and pd.notna(row['z']):
@@ -368,16 +337,7 @@ class cgDNA:
         # Add all MC samples
         num_samples = mc_samples.shape[1]
         for sample_idx in range(num_samples):
-            _, _, Rc, rc, Rw, rw, Rpw, rpw, Rpc, rpc = tools.frames(mc_samples[:, sample_idx])
-            Bw = fit_atomistic_coords2(Rw, rw, self.seq)
-            Bc = fit_atomistic_coords2(Rc, rc, tools.comp(self.seq)[::-1], flipR=True)
-            Pw = fit_atomistic_coords2(Rpw, rpw, 'P' * self.nbp)
-            Pc = fit_atomistic_coords2(Rpc, rpc, 'P' * self.nbp)
-            
-            dd = dicts_to_amber_pdb_df(watson_bases=Bw, watson_phosphates=Pw,
-                                       crick_bases=Bc, crick_phosphates=Pc, 
-                                       sequence=self.seq, watson_sugar=None, crick_sugar=None)
-            
+            dd = _prepare_for_pdb(ground_state=mc_samples[:, sample_idx], wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)            
             pdb_lines.append(f"MODEL        {frame_num}")
             for _, row in dd.iterrows():
                 if pd.notna(row['x']) and pd.notna(row['y']) and pd.notna(row['z']):
