@@ -1,7 +1,7 @@
 import sys
 from ..modules import cgDNAUtils as tools
 from .dsDNAclass import dsDNA, _html_savepath
-from ..modules.fill_in_atoms import  save_pdb_df, _prepare_for_pdb
+from ..modules.fill_in_atoms import  save_pdb_df, _prepare_for_pdb, format_pdb_line
 from ..modules.cgnaplus_sugar import load_sugar_models 
 
 import matplotlib.pyplot as plt
@@ -324,13 +324,8 @@ class cgDNA:
             print("First frame: ground state ... ")
             dd = _prepare_for_pdb(ground_state=self.ground_state, wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)            
             pdb_lines.append(f"MODEL        {frame_num}")
-            for _, row in dd.iterrows():
-                if pd.notna(row['x']) and pd.notna(row['y']) and pd.notna(row['z']):
-                    pdb_line = (f"ATOM  {int(row['serial']):5d}  {row['name']:<4} {row['resname']:<3} "
-                               f"{row['chain']:1} {int(row['resseq']):4d}    "
-                               f"{float(row['x']):8.3f}{float(row['y']):8.3f}{float(row['z']):8.3f}"
-                               f"  {float(row['occupancy']):5.2f}{float(row['tempfactor']):5.2f}           {row['element']:>2}")
-                    pdb_lines.append(pdb_line)
+            lines = [format_pdb_line(row) for _, row in dd.iterrows()]
+            pdb_lines.extend(lines)
             pdb_lines.append("ENDMDL")
             frame_num += 1
         
@@ -339,13 +334,8 @@ class cgDNA:
         for sample_idx in range(num_samples):
             dd = _prepare_for_pdb(ground_state=mc_samples[:, sample_idx], wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)            
             pdb_lines.append(f"MODEL        {frame_num}")
-            for _, row in dd.iterrows():
-                if pd.notna(row['x']) and pd.notna(row['y']) and pd.notna(row['z']):
-                    pdb_line = (f"ATOM  {int(row['serial']):5d}  {row['name']:<4} {row['resname']:<3} "
-                               f"{row['chain']:1} {int(row['resseq']):4d}    "
-                               f"{float(row['x']):8.3f}{float(row['y']):8.3f}{float(row['z']):8.3f}"
-                               f"  {float(row['occupancy']):5.2f}{float(row['tempfactor']):5.2f}           {row['element']:>2}")
-                    pdb_lines.append(pdb_line)
+            lines = [format_pdb_line(row) for _, row in dd.iterrows()]
+            pdb_lines.extend(lines)
             pdb_lines.append("ENDMDL")
             frame_num += 1
         

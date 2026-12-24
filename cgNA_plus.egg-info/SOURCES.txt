@@ -24,6 +24,7 @@ pyproject.toml
 ./modules/cgnaplus_sugar.py
 ./modules/fill_in_atoms.py
 ./modules/test_quaternions.py
+./modules/visualize_atomistic.py
 Parametersets/Di_hmethyl_methylated-hemi_combine.mat
 Parametersets/Prmset_cgDNA+_CGF_10mus_int_12mus_ends.mat
 Parametersets/Prmset_cgRNA+_OL3_CGF_10mus_int_12mus_ends.mat
@@ -49,3 +50,4 @@ modules/cgDNAUtils.py
 modules/cgnaplus_sugar.py
 modules/fill_in_atoms.py
 modules/test_quaternions.py
+modules/visualize_atomistic.py
