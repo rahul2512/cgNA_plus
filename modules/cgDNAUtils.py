@@ -16,10 +16,9 @@ path = os.getcwd()
 import matplotlib.pyplot as plt
 from brokenaxes import brokenaxes
 import matplotlib.colors as mcolors
-
-
+from pathlib import Path
+import plotly.graph_objects as go
 from importlib.resources import files
-import scipy.io
 
 def comp(base):
         complements = {
@@ -328,25 +327,25 @@ def cubic_spline(p1,d,d_norm,T1,T2,r):
     f = d_norm*(r - 2*r**2 + r**3)*T1 + (3*r**2-2*r**3)*d + d_norm*(-r**2+r**3)*T2 + p1
     return f
 
-
-def GrooveWidths_CS(w):
+def GrooveWidths_CS(w, pos=None, plot=False, array = False):     ####with cubic spline fitting, an approximation
     _,_,_,_,_,_,_,rpw,_,rpc = frames(w)
     nbp = (len(w)+18)//24
-    pos = nbp//2
+    if pos == None:
+        pos = nbp//2  ## default position
     rpw_mid,rpc_mid = rpw[pos],rpc[pos]
-
     rpc_fine,rpw_fine = [],[]
     res_c, res_w = [],[]
 
     Tpc = find_tangent(rpc,nbp)
-    for i in range(1,nbp-3):
+    for i in range(1,nbp-2):
         rpc_fine.append(rpc[i])
-        if i ==pos:
-            mid_posc = len(rpc_fine)-1
-        d = rpc[i+1] - rpc[i] 
-        d_norm = norm(d)
-        for r in np.linspace(0.1,0.9,9):
-            rpc_fine.append(cubic_spline(rpc[i],d,d_norm,Tpc[i],Tpc[i+1],r))
+        if i < nbp-3:   ## this way it will process nbp-3 phosphates 
+            if i ==pos:
+                mid_posc = len(rpc_fine)-1
+            d = rpc[i+1] - rpc[i] 
+            d_norm = norm(d)
+            for r in np.linspace(0.1,0.9,9):
+                rpc_fine.append(cubic_spline(rpc[i],d,d_norm,Tpc[i],Tpc[i+1],r))
     for res in rpc_fine:
         res_c.append(norm(np.subtract(res,rpw_mid)))
 
@@ -364,8 +363,130 @@ def GrooveWidths_CS(w):
         for res in rpw_fine:
             res_w.append(norm(np.subtract(res,rpc_mid)))
           
-#    plt.plot(np.arange(len(res_c)),res_c)
-    # plt.plot(np.arange(len(res_w)),res_w)
+    if plot:
+        fig,ax = plt.subplots()
+        ax.plot(np.arange(len(res_c)),res_c, color = 'black')
+        ax.plot(np.arange(len(res_w)),res_w, ls = '--', color = 'red')
+        print(res_c)
+        print(res_w)
+        plt.show()
+        plt.close()
     minG = min(res_c[:mid_posc])
     maxG = min(res_c[mid_posc:])
+    if array:
+        return res_c, res_w, minG, maxG
     return minG, maxG
+
+def getBaseConfig(seq,Rc,rc,Rw,rw,bp_nbr,CompStrand):
+    if CompStrand:		
+        dsign = -1
+        R,r = Rc[bp_nbr], rc[bp_nbr]
+        base = comp(seq[bp_nbr])
+    else:
+        dsign = 1
+        R,r = Rw[bp_nbr],rw[bp_nbr]
+        base = seq[bp_nbr]            
+
+    if base == 'A':
+        color = "r"
+        dy = dsign*6
+    elif base == 'T':
+        color = "b"
+        dy = dsign*4.2
+    elif base == 'C':
+        color = "y"
+        dy = dsign*4.2
+    elif base == 'G':
+        dy = dsign*6
+        color = "g"
+        
+    dz, dx, Y = 0.36, 4.20, -1.2*dsign     
+
+
+    verteces_RB =[ [-0.5*dx, -0.5*Y      , -0.5*dz],
+                    [ 0.5*dx, -0.5*Y      , -0.5*dz],
+                    [ 0.5*dx,  dy - 0.5*Y , -0.5*dz],
+                    [-0.5*dx,  dy - 0.5*Y , -0.5*dz],
+                    [-0.5*dx, -0.5*Y      ,  0.5*dz],
+                    [ 0.5*dx, -0.5*Y      ,  0.5*dz],
+                    [ 0.5*dx,  dy - 0.5*Y ,  0.5*dz],
+                    [-0.5*dx,  dy - 0.5*Y ,  0.5*dz]]
+    
+    RB_conf = np.add(np.transpose(np.matmul(R, np.transpose(verteces_RB))), np.tile(np.transpose(r), [8, 1]))
+    return color, RB_conf
+
+def getRigidBodies(seq,Rc,rc,Rw,rw,nbp):       
+    color, colorC, RB, RBC = {}, {}, {}, {} 
+    for i in range(nbp):
+        color[i], RB[i] = getBaseConfig(seq,Rc,rc,Rw,rw,i, False) 
+        colorC[i], RBC[i] = getBaseConfig(seq,Rc,rc,Rw,rw,i, True)
+    return RBC, colorC, RB, color
+
+def _html_savepath(savename):
+    savepath = Path(savename)
+    if not savepath.suffix:
+        return savepath.with_suffix(".html")
+    if savepath.suffix.lower() != ".html":
+        raise ValueError("savename must have an .html extension.")
+    return savepath
+
+def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True):
+    nbp = len(seq)
+    (_, _, Rc, rc, Rw, rw, _, _, _, _)=frames(w)
+    """Display an interactive Plotly figure and optionally save it as HTML."""
+    if savename is not None:
+        savepath = _html_savepath(savename)
+    RBC, colorC, RB, color = getRigidBodies(seq,Rc,rc,Rw,rw,nbp)
+    colors = {"r": "red", "b": "blue", "y": "yellow", "g": "green"}
+    triangles = np.array([
+        [0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7],
+        [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
+        [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7],
+    ])
+    groups = {}
+    for i in range(nbp):
+        for strand, base, vertices, base_color in (
+            ("Watson", seq[i], RB[i], color[i]),
+            ("Crick", comp(seq[i]), RBC[i], colorC[i]),
+        ):
+            key = (base, base_color)
+            if key not in groups:
+                groups[key] = {"vertices": [], "triangles": [], "hover": []}
+            group = groups[key]
+            offset = len(group["vertices"])
+            group["vertices"].extend(vertices)
+            group["triangles"].extend(triangles + offset)
+            group["hover"].extend([f"{strand} strand<br>Base {base}<br>Base pair {i + 1}"] * 8)
+
+    fig = go.Figure()
+    for (base, base_color), group in groups.items():
+        vertices = np.asarray(group["vertices"])
+        faces = np.asarray(group["triangles"])
+        fig.add_trace(go.Mesh3d(
+            x=vertices[:, 0], y=vertices[:, 1], z=vertices[:, 2],
+            i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+            color=colors[base_color], opacity=opacity,
+            name=base, showlegend=True,
+            text=group["hover"], hovertemplate="%{text}<extra></extra>",
+        ))
+    fig.update_layout(
+        scene=dict(
+            xaxis_title="x (angstrom)", yaxis_title="y (angstrom)",
+            zaxis_title="z (angstrom)", aspectmode="data",
+            xaxis=dict(showbackground=show_background, visible=show_background),
+            yaxis=dict(showbackground=show_background, visible=show_background),
+            zaxis=dict(showbackground=show_background, visible=show_background),
+        ),
+        legend_title_text="Base",
+        margin=dict(l=0, r=0, b=0, t=30),
+    )
+    if not show_background:
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            scene_bgcolor="rgba(0,0,0,0)",
+        )
+    if savename is not None:
+        fig.write_html(savepath)
+    fig.show()
+

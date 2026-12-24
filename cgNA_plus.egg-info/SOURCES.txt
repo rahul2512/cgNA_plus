@@ -1,9 +1,7 @@
 README.md
 __init__.py
-cgDNAUtils.py
 pyproject.toml
 ./__init__.py
-./cgDNAUtils.py
 ./Parametersets/Di_hmethyl_methylated-hemi_combine.mat
 ./Parametersets/Prmset_cgDNA+_CGF_10mus_int_12mus_ends.mat
 ./Parametersets/Prmset_cgRNA+_OL3_CGF_10mus_int_12mus_ends.mat

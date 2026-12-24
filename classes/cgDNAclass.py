@@ -148,15 +148,11 @@ class cgDNA:
         for fig in figures:
             fig.show()
         
-
 ###########################################################################
 #                       3D PLOTS 
 ###########################################################################        
     def plot3D(self, savename=None, show_background=True):
-        if self.Struct3D.empty :
-            self.frames()
-        self.Struct3D.plot3D(savename=savename, show_background=show_background)
-
+        tools._plot3D(self.seq, self.ground_state, savename=savename, show_background=show_background)
 ###########################################################################
 #                       MONTE CARLO
 ###########################################################################
