@@ -268,27 +268,46 @@ class cgDNA:
         
 ###########################################################################
 #                       MAKE PDB  
-###########################################################################                
-    def makePDB(self, savename='../output_pdb/ground_state_output.pdb'):
-        _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = tools.frames(self.ground_state)
-        Bw = fit_atomistic_coords2(Rw , rw , self.wseq)
+###########################################################################     
+    def _prepare_for_pdb(ground_state, wseq, cseq, nbp, NA, sugar_models):
+        _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = tools.frames(ground_state)
+        Bw = fit_atomistic_coords2(Rw , rw , wseq)
         ###### following ensures the crick strand is reversed to match the complementary sequence orientation
-        Bc = fit_atomistic_coords2(Rc, rc , self.cseq[::-1], flipR=True)
-        Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*self.nbp)
-        Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*self.nbp)
-        sugar_models = load_sugar_models()
-        watson_sugar, crick_sugar = sugar_for_pdb(self.wseq, self.ground_state, sugar_models)
+        Bc = fit_atomistic_coords2(Rc, rc , cseq[::-1], flipR=True)
+        Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*nbp)
+        Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*nbp)
+        watson_sugar, crick_sugar = sugar_for_pdb(wseq, ground_state, sugar_models)
         Pws, Pcs = o3_to_bonded_residue(Pw, Pc) ### shifts the O3'
         Pws = add_terminal_oxygens(Pws, watson_sugar)
         Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
-        # tmp = {"watson_sugar": watson_sugar, "crick_sugar": crick_sugar, 
-        #        "watson_bases": Bw, "crick_bases": Bc ,
-        #        "watson_phosphates": Pw, "crick_phosphates": Pc, 
-        #        "watson_bonded_phosphates": Pws, "crick_bonded_phosphates": Pcs}
-
         dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
-                            crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = self.wseq, crick_sequence = self.cseq,
-                            watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=self.NA)
+                            crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = wseq, crick_sequence = cseq,
+                            watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=NA)
+        return dd
+
+
+    def makePDB(self, savename='../output_pdb/ground_state_output.pdb', sugar_models=None):
+        if sugar_models is None:
+            sugar_models = load_sugar_models()
+            print("Sugar model loaded but for optimal performance, " \
+            "consider providing pre-loaded sugar models.")
+            print("Using the following commands to load sugar models:")
+            print("from cgNA_plus.modules.cgnaplus_sugar import load_sugar_models")
+            print("sugar_models = load_sugar_models()")
+        # _, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc = tools.frames(self.ground_state)
+        # Bw = fit_atomistic_coords2(Rw , rw , self.wseq)
+        # ###### following ensures the crick strand is reversed to match the complementary sequence orientation
+        # Bc = fit_atomistic_coords2(Rc, rc , self.cseq[::-1], flipR=True)
+        # Pw = fit_atomistic_coords2(Rpw, rpw, 'P'*self.nbp)
+        # Pc = fit_atomistic_coords2(Rpc, rpc, 'P'*self.nbp)
+        # watson_sugar, crick_sugar = sugar_for_pdb(self.wseq, self.ground_state, sugar_models)
+        # Pws, Pcs = o3_to_bonded_residue(Pw, Pc) ### shifts the O3'
+        # Pws = add_terminal_oxygens(Pws, watson_sugar)
+        # Pcs = add_terminal_oxygens(Pcs, crick_sugar, crick=True)
+        # dd = dicts_to_amber_pdb_df(watson_bases = Bw, watson_phosphates = Pws,
+        #                     crick_bases = Bc, crick_phosphates = Pcs, watson_sequence = self.wseq, crick_sequence = self.cseq,
+        #                     watson_sugar = watson_sugar, crick_sugar = crick_sugar, molecule=self.NA)
+        dd = self._prepare_for_pdb(ground_state=self.ground_state, wseq=self.wseq, cseq=self.cseq, nbp=self.nbp, NA=self.NA, sugar_models=sugar_models)
         save_pdb_df(dd, savename)
         return dd
 
