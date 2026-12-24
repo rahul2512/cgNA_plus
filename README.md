@@ -4,11 +4,11 @@ Developed at [LCVMM, EPFL](https://lcvmwww.epfl.ch/).
 
 The cgNA+ model is an evolution of the cgDNA family of models developed in the LCVMM laboratory of Prof. John H. Maddocks at EPFL.
 
-This Python package was originally developed by Rahul Sharma (rs25.iitr@gmail.com), with contributions from Alessandro Patelli.
+This Python package was originally developed by Rahul Sharma (rs25.iitr@gmail.com), with contributions from Alessandro Patelli and Kshitij Raut (in cgNA+sugar module). 
 
-**Public version:** Last updated by Rahul Sharma (rs25.iitr@gmail.com, rahul.sharma@epfl.ch) in November 2022.
+**Public version:** Last updated by Rahul Sharma (rs25.iitr@gmail.com, rahul.sharma@epfl.ch) in December 2026.
 
-The MATLAB version is available at [cgNA_plus_Matlab](https://github.com/rahul2512/cgNA_plus_Matlab).
+The MATLAB version is available at [cgNA_plus_Matlab](https://github.com/rahul2512/cgNA_plus_Matlab). Last updated Nov. 2022. 
 
 ## Overview
 
