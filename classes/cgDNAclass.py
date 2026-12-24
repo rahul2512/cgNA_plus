@@ -282,7 +282,7 @@ class cgDNA:
         save_pdb_df(dd, savename)
         return dd
 
-    def make_traj(self, NbrSamples=100, include_ground_state=True, savename='../output_pdb/trajectory.pdb', sugar_models=None):
+    def make_traj(self, NbrSamples=100, custom_samples = None, include_ground_state=True, savename='../output_pdb/trajectory.pdb', sugar_models=None):
         """Create a trajectory PDB file from Monte Carlo samples separated by MODEL/ENDMDL records.
         
         Parameters
@@ -311,8 +311,11 @@ class cgDNA:
             self.MonteCarlo(NbrSamples=NbrSamples)
             print("No Monte Carlo run was performed. Running Monte Carlo now using default or user provided parameters." \
             "NbrSamples = " + str(NbrSamples))
-                    
-        mc_samples = np.asarray(self.mc_samples)
+
+        if custom_samples == None:
+            mc_samples = np.asarray(self.mc_samples)
+        else: 
+            mc_samples = custom_samples
         
         pdb_lines = []
         pdb_lines.append("HEADER    TRAJECTORY FROM MONTE CARLO SAMPLES")
