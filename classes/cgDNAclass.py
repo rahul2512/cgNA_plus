@@ -13,6 +13,7 @@ from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 import scipy as sci
 import time
+import warnings
 from numpy import matlib as mb
 from pathlib import Path
 
@@ -243,7 +244,83 @@ class cgDNA:
         if plot:
             self.plot_mc_samples_3D(self.mc_samples, self.ground_state, savename=savename)
         return self
-    
+
+    def select_mc_samples(self, cutoff, n_samples=None):
+        """Select MC samples separated by a normalized endpoint distance.
+
+        Samples are considered in their existing order. A sample is kept when
+        its last base-pair position is at least ``cutoff`` times the ground
+        state's end-to-end distance from every previously selected endpoint.
+        Set ``n_samples`` to stop after that many selections; if too few are
+        found, the available samples are returned with a warning. The greedy
+        result depends on sample order and is not necessarily the largest
+        possible subset.
+
+        Prints selection counts and criteria, and returns a copy of the
+        selected columns without changing ``mc_samples``.
+        """
+        if self.mc_samples is None:
+            raise ValueError("Run MonteCarlo before selecting samples.")
+        if not np.isfinite(cutoff) or cutoff <= 0:
+            raise ValueError("cutoff must be a positive finite number.")
+        if n_samples is not None and (
+            isinstance(n_samples, (bool, np.bool_))
+            or not isinstance(n_samples, (int, np.integer))
+            or n_samples <= 0
+        ):
+            raise ValueError("n_samples must be a positive integer or None.")
+
+        samples = np.asarray(self.mc_samples, dtype=float)
+        if samples.ndim != 2 or samples.shape[0] != self.dofs:
+            raise ValueError("mc_samples must have shape (dofs, number of samples).")
+        if not np.isfinite(samples).all():
+            raise ValueError("mc_samples must contain only finite coordinates.")
+
+        _, r_gs, _, _, _, _, _, _, _, _ = tools.frames(self.ground_state)
+        length = np.linalg.norm(r_gs[self.nbp - 1] - r_gs[0])
+        if not np.isfinite(length) or length <= 0:
+            raise ValueError("Ground-state end-to-end distance must be finite and positive.")
+
+        selected = []
+        endpoints = []
+        examined = 0
+        for sample_idx in range(samples.shape[1]):
+            examined += 1
+            _, r_sample, _, _, _, _, _, _, _, _ = tools.frames(samples[:, sample_idx])
+            endpoint = np.asarray(r_sample[self.nbp - 1], dtype=float)
+            if not np.isfinite(endpoint).all():
+                raise ValueError(f"Sample {sample_idx} has a non-finite endpoint.")
+            if endpoints and np.any(np.linalg.norm(np.asarray(endpoints) - endpoint, axis=1) / length < cutoff):
+                continue
+            selected.append(sample_idx)
+            endpoints.append(endpoint)
+            if n_samples is not None and len(selected) == n_samples:
+                break
+
+        print(
+            f"MC samples: {samples.shape[1]} available, {examined} examined, "
+            f"{len(selected)} selected, {examined - len(selected)} rejected, "
+            f"{samples.shape[1] - examined} not examined."
+        )
+        print(
+            f"Criterion: endpoint distance / ground-state end-to-end distance >= {cutoff:g}; "
+            f"ground-state distance = {length:g}, minimum endpoint distance = {cutoff * length:g} "
+            "(coordinate units)."
+        )
+        if n_samples is not None:
+            print(f"Requested number of samples: {n_samples}.")
+
+        if n_samples is not None and len(selected) < n_samples:
+            warnings.warn(
+                f"Selected {len(selected)} of {n_samples} requested samples at cutoff {cutoff}; "
+                "the greedy selection depends on sample order.",
+                UserWarning,
+                stacklevel=2,
+            )
+        if isinstance(self.mc_samples, pd.DataFrame):
+            return self.mc_samples.iloc[:, selected].copy()
+        return samples[:, selected].copy()
+
     def ttc_plot(self,NbrSamples,Drop_base=0, plot=False):
         self.MonteCarlo(NbrSamples,Drop_base=Drop_base, plot=plot)
         s = self.mc_samples

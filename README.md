@@ -120,6 +120,22 @@ as rows and samples as columns. Select a sample with
 `data.mc_samples.iloc[:, 0]`; use `.to_numpy()` when an array is needed.
 `ttc_plot` likewise returns its trimmed samples as a DataFrame.
 
+Select samples whose final base-pair positions are separated by a cutoff,
+expressed as a fraction of the ground-state end-to-end distance:
+
+```python
+filtered = data.select_mc_samples(cutoff=0.05)  # filter all samples
+subset = data.select_mc_samples(cutoff=0.05, n_samples=100)  # up to 100
+```
+
+Selection is greedy in the original sample order and compares each candidate
+with every previously selected endpoint. It does not guarantee the largest
+possible subset, and conformations with similar endpoints may differ elsewhere.
+The method prints the cutoff, ground-state distance, and counts of available,
+examined, selected, rejected, and unexamined samples.
+If fewer than the requested number qualify, the method returns those found and
+issues a warning. The original `data.mc_samples` is unchanged.
+
 ### Trajectory PDB files
 
 Create a trajectory PDB file containing all Monte Carlo samples separated by

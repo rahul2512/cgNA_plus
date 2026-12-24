@@ -51,3 +51,4 @@ modules/cgnaplus_sugar.py
 modules/fill_in_atoms.py
 modules/test_quaternions.py
 modules/visualize_atomistic.py
+tests/test_mc_selection.py
