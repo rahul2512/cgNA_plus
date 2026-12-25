@@ -153,6 +153,13 @@ class cgDNA:
 ###########################################################################        
     def plot3D(self, savename=None, show_background=True):
         tools._plot3D(self.seq, self.ground_state, savename=savename, show_background=show_background)
+
+    def plot3D_traj(self, custom_snapshots = None, savename=None, show_background=False, opacity = 0.8, opacity2 = 0.03):
+        df_tmp = pd.concat([pd.DataFrame(self.ground_state), self.mc_samples], axis=1, ignore_index=True)
+        tools._plot3D_multiple(self.seq, df_tmp, savename=savename, show_background=show_background, 
+                               opacity = opacity, opacity2 = opacity2)
+
+
 ###########################################################################
 #                       MONTE CARLO
 ###########################################################################

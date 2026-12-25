@@ -50,3 +50,4 @@ modules/fill_in_atoms.py
 modules/test_quaternions.py
 modules/visualize_atomistic.py
 tests/test_mc_selection.py
+tests/test_plot3d_multiple.py

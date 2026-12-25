@@ -490,3 +490,68 @@ def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True):
         fig.write_html(savepath)
     fig.show()
 
+
+
+
+def _plot3D_multiple(seq, w_list, opacity = 0.8, opacity2 = 0.03, savename=None, show_background=True):
+    nbp = len(seq)
+    fig = go.Figure()
+    for enum in range(len(w_list.T)):
+        w = w_list[enum]
+        (_, _, Rc, rc, Rw, rw, _, _, _, _)=frames(w)
+        """Display an interactive Plotly figure and optionally save it as HTML."""
+        if savename is not None:
+            savepath = _html_savepath(savename)
+        RBC, colorC, RB, color = getRigidBodies(seq,Rc,rc,Rw,rw,nbp)
+        colors = {"r": "red", "b": "blue", "y": "yellow", "g": "green"}
+        triangles = np.array([
+            [0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7],
+            [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
+            [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7],
+        ])
+        groups = {}
+        for i in range(nbp):
+            for strand, base, vertices, base_color in (
+                ("Watson", seq[i], RB[i], color[i]),
+                ("Crick", comp(seq[i]), RBC[i], colorC[i]),
+            ):
+                key = (base, base_color)
+                if key not in groups:
+                    groups[key] = {"vertices": [], "triangles": [], "hover": []}
+                group = groups[key]
+                offset = len(group["vertices"])
+                group["vertices"].extend(vertices)
+                group["triangles"].extend(triangles + offset)
+                group["hover"].extend([f"{strand} strand<br>Base {base}<br>Base pair {i + 1}"] * 8)
+
+        for (base, base_color), group in groups.items():
+            vertices = np.asarray(group["vertices"])
+            faces = np.asarray(group["triangles"])
+            fig.add_trace(go.Mesh3d(
+                x=vertices[:, 0], y=vertices[:, 1], z=vertices[:, 2],
+                i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+                color=colors[base_color], opacity=opacity if enum == 0 else opacity2,
+                name=base, showlegend=enum == 0,
+                text=group["hover"], hovertemplate="%{text}<extra></extra>",
+            ))
+        fig.update_layout(
+            scene=dict(
+                xaxis_title="x (angstrom)", yaxis_title="y (angstrom)",
+                zaxis_title="z (angstrom)", aspectmode="data",
+                xaxis=dict(showbackground=show_background, visible=show_background),
+                yaxis=dict(showbackground=show_background, visible=show_background),
+                zaxis=dict(showbackground=show_background, visible=show_background),
+            ),
+            legend_title_text="Base",
+            margin=dict(l=0, r=0, b=0, t=30),
+        )
+    if not show_background:
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            scene_bgcolor="rgba(0,0,0,0)",
+        )
+    if savename is not None:
+        fig.write_html(savepath)
+    fig.show()
+
