@@ -45,13 +45,13 @@ DOI: [10.1093/nar/gkag1460](https://doi.org/10.1093/nar/gkag1460)
 
 **cgNA+: A sequence-dependent coarse-grain model of double-stranded nucleic acids.**  
 R. Sharma, EPFL Thesis #9792, under the supervision of J. H. Maddocks  
-[Download PDF](https://lcvmwww.epfl.ch/publications/data/phd/18/PhD_thesis_final.pdf)
+[DOI: 10.5075/epfl-thesis-9792](https://doi.org/10.5075/epfl-thesis-9792)
 
 The extended cgNA+ parameter sets are built on the cgDNA+ model, which extends the original cgDNA model by explicitly describing phosphate groups. The cgDNA+ model is described in:
 
 **A sequence-dependent coarse-grain model of B-DNA with explicit description of bases and phosphate groups parametrised from large scale Molecular Dynamics simulations.**  
 A. S. Patelli, EPFL Thesis #9522, under the supervision of J. H. Maddocks  
-[Download PDF](https://lcvmwww.epfl.ch/publications/data/phd/15/EPFL_TH9552.pdf)
+[DOI: 10.5075/epfl-thesis-9552](https://doi.org/epfl-thesis-9552)
 
 The cgDNA family of models also has a [dedicated web page](http://lcvmwww.epfl.ch/cgDNA) with citations to related codes and articles.
 
