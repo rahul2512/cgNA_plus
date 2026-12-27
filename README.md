@@ -1,4 +1,4 @@
-# cgNA+ Python (2022)
+# cgNA+ Python
 
 Developed at [LCVMM, EPFL](https://lcvmwww.epfl.ch/).
 
