@@ -1,4 +1,4 @@
-# cgNA+ (Python package)
+# cgNA+ (python package)
 
 Developed at [LCVMM, EPFL](https://lcvmwww.epfl.ch/).
 
