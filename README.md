@@ -51,7 +51,7 @@ The extended cgNA+ parameter sets are built on the cgDNA+ model, which extends t
 
 **A sequence-dependent coarse-grain model of B-DNA with explicit description of bases and phosphate groups parametrised from large scale Molecular Dynamics simulations.**  
 A. S. Patelli, EPFL Thesis #9522, under the supervision of J. H. Maddocks  
-[DOI: 10.5075/epfl-thesis-9552](https://doi.org/epfl-thesis-9552)
+[DOI: 10.5075/epfl-thesis-9552](https://doi.org/10.5075/epfl-thesis-9552)
 
 The cgDNA family of models also has a [dedicated web page](http://lcvmwww.epfl.ch/cgDNA) with citations to related codes and articles.
 
