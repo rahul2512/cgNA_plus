@@ -25,7 +25,7 @@ If you use cgDNAweb.epfl.ch in a publication, please cite:
 **cgNA+web: A web based visual interface to the cgNA+ sequence dependent statistical mechanics model of double-stranded nucleic acids**  
 R. Sharma, A. S. Patelli, L. De Bruin, and J. H. Maddocks  
 J Mol Biol. 2023 Jul 15;435(14):167978. 
-doi: 10.1016/j.jmb.2023.167978.
+DOI: [10.1016/j.jmb.2023.167978](https://doi.org/10.1016/j.jmb.2023.167978)
 
 The cgNA+web site evolved from a precursor site, still available at [cgdnaweb.epfl.ch/view2](https://cgdnaweb.epfl.ch/view2), which is described in:
 
