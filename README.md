@@ -36,6 +36,13 @@ DOI: [10.1093/nar/gky351](https://doi.org/10.1093/nar/gky351)
 
 The updated cgNA+web version provides an interface to the enhanced cgNA+ coarse-grain model of sequence-dependent statistical mechanics of double-stranded nucleic acids. cgNA+ includes parameter sets for dsDNA with an epigenetic sequence alphabet, dsRNA, and DNA:RNA hybrids, as described in:
 
+
+**Sequence-dependent conformational and mechanical landscapes of double-stranded nucleic acids.**
+Rahul Sharma, Alessandro S Patelli, Raushan Singh, Daiva Petkevičiūtė-Gerlach, Oscar Gonzalez, John H Maddocks
+*Nucleic Acids Research*
+DOI: [10.1093/nar/gkag1460](https://doi.org/10.1093/nar/gkag1460)
+
+
 **cgNA+: A sequence-dependent coarse-grain model of double-stranded nucleic acids.**  
 R. Sharma, EPFL Thesis #9792, under the supervision of J. H. Maddocks  
 [Download PDF](https://lcvmwww.epfl.ch/publications/data/phd/18/PhD_thesis_final.pdf)
