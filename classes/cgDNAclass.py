@@ -155,7 +155,10 @@ class cgDNA:
         tools._plot3D(self.seq, self.ground_state, savename=savename, show_background=show_background)
 
     def plot3D_traj(self, custom_snapshots = None, savename=None, show_background=False, opacity = 1, opacity2 = 0.03):
-        df_tmp = pd.concat([pd.DataFrame(self.ground_state), self.mc_samples], axis=1, ignore_index=True)
+        if custom_snapshots is not None:
+            df_tmp = pd.concat([pd.DataFrame(self.ground_state), custom_snapshots], axis=1, ignore_index=True)
+        else:
+            df_tmp = pd.concat([pd.DataFrame(self.ground_state), self.mc_samples], axis=1, ignore_index=True)
         tools._plot3D_multiple(self.seq, df_tmp, savename=savename, show_background=show_background, 
                                opacity = opacity, opacity2 = opacity2)
 
@@ -392,10 +395,10 @@ class cgDNA:
             print("No Monte Carlo run was performed. Running Monte Carlo now using default or user provided parameters." \
             "NbrSamples = " + str(NbrSamples))
 
-        if custom_samples == None:
-            mc_samples = np.asarray(self.mc_samples)
+        if custom_samples is not None:
+            mc_samples = np.asarray(custom_samples)
         else: 
-            mc_samples = custom_samples
+            mc_samples = np.asarray(self.mc_samples)
         
         pdb_lines = []
         pdb_lines.append("HEADER    TRAJECTORY FROM MONTE CARLO SAMPLES")

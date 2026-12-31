@@ -162,7 +162,7 @@ You can also pass explicit samples:
 
 ```python
 custom_samples = data.mc_samples.iloc[:, [0, 1, 5]]  # Select specific samples
-data.make_traj(mc_samples=custom_samples, savename="subset.pdb")
+data.make_traj(custom_samples=custom_samples, savename="subset.pdb")
 ```
 
 ## Package Contents

@@ -51,6 +51,7 @@ What this file does not do
 import numpy as np
 import pandas as pd
 import xgboost as xgb
+from pathlib import Path
 
 from .cgDNAUtils import frames, comp
 from .E_transform import Etrans                   # cgNA+ module: Watson description -> Crick description
@@ -73,12 +74,14 @@ FLIP = np.diag([1.0, -1.0, -1.0])                # Crick base frames: the same f
 MODEL_FILES = {'interior': 'interior_xgbr.json', 'end5': 'end5_xgbr.json', 'end3': 'end3_xgbr.json'}
 
 
-def load_sugar_models(folder='../Sugar_parameters'):
+MODEL_DIR = Path(__file__).resolve().parent.parent / "Sugar_parameters"
+
+def load_sugar_models(model_dir=MODEL_DIR):
     """the three XGBoost models: interior, 5' end (first nucleotide of a strand), 3' end (last nucleotide)"""
     models = {}
     for name, filename in MODEL_FILES.items():
         models[name] = xgb.Booster()
-        models[name].load_model(f'{folder}/{filename}')
+        models[name].load_model(f'{model_dir}/{filename}')
     return models
 
 

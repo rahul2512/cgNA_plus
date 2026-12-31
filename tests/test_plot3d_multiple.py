@@ -1,10 +1,33 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
+from cgNA_plus.classes.cgDNAclass import cgDNA
 from cgNA_plus.modules.cgDNAUtils import _plot3D_multiple
+
+
+class Plot3DTrajTests(unittest.TestCase):
+    def test_selects_custom_snapshots_or_default_samples(self):
+        samples = pd.DataFrame([[3, 5], [4, 6]])
+        custom = pd.DataFrame([[7], [8]])
+        instance = SimpleNamespace(seq="AT", ground_state=[1, 2], mc_samples=samples)
+
+        for snapshots, expected in (
+            (custom, [[1, 7], [2, 8]]),
+            (pd.DataFrame(index=[0, 1]), [[1], [2]]),
+            (None, [[1, 3, 5], [2, 4, 6]]),
+        ):
+            with self.subTest(snapshots=snapshots), patch(
+                "cgNA_plus.classes.cgDNAclass.tools._plot3D_multiple"
+            ) as plot:
+                cgDNA.plot3D_traj(instance, custom_snapshots=snapshots)
+                pd.testing.assert_frame_equal(
+                    plot.call_args.args[1], pd.DataFrame(expected)
+                )
 
 
 class Plot3DMultipleTests(unittest.TestCase):
