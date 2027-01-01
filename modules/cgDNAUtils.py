@@ -430,9 +430,40 @@ def _html_savepath(savename):
         raise ValueError("savename must have an .html extension.")
     return savepath
 
-def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True):
+def _add_phosphate_trace(fig, nbp, Rpw, rpw, Rpc, rpc, opacity, showlegend=True):
+    phosphate_vertices = []
+    phosphate_faces = []
+    phosphate_hover = []
+    tetrahedron = np.array([
+        [1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1],
+    ]) * (1.5 / np.sqrt(3))
+    tetrahedron_faces = np.array([
+        [0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2],
+    ])
+    for strand, rotations, positions, indices in (
+        ("Watson", Rpw, rpw, range(1, nbp)),
+        ("Crick", Rpc, rpc, range(nbp - 1)),
+    ):
+        for i in indices:
+            offset = len(phosphate_vertices)
+            phosphate_vertices.extend(tetrahedron @ rotations[i].T + positions[i])
+            phosphate_faces.extend(tetrahedron_faces + offset)
+            phosphate_hover.extend([f"{strand} strand<br>Phosphate<br>Base pair {i + 1}"] * 4)
+    if phosphate_vertices:
+        phosphate_vertices = np.asarray(phosphate_vertices)
+        phosphate_faces = np.asarray(phosphate_faces)
+        fig.add_trace(go.Mesh3d(
+            x=phosphate_vertices[:, 0], y=phosphate_vertices[:, 1], z=phosphate_vertices[:, 2],
+            i=phosphate_faces[:, 0], j=phosphate_faces[:, 1], k=phosphate_faces[:, 2],
+            color="#5f5174", opacity=opacity,
+            name="Phosphate", legendgroup="phosphate", showlegend=showlegend,
+            text=phosphate_hover,
+            hovertemplate="%{text}<extra></extra>",
+        ))
+
+def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True, show_phosphate=True):
     nbp = len(seq)
-    (_, _, Rc, rc, Rw, rw, _, _, _, _)=frames(w)
+    (_, _, Rc, rc, Rw, rw, Rpw , rpw , Rpc, rpc)=frames(w)
     """Display an interactive Plotly figure and optionally save it as HTML."""
     if savename is not None:
         savepath = _html_savepath(savename)
@@ -469,6 +500,8 @@ def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True):
             name=base, showlegend=True,
             text=group["hover"], hovertemplate="%{text}<extra></extra>",
         ))
+    if show_phosphate:
+        _add_phosphate_trace(fig, nbp, Rpw, rpw, Rpc, rpc, opacity)
     fig.update_layout(
         scene=dict(
             xaxis_title="x (angstrom)", yaxis_title="y (angstrom)",
@@ -477,7 +510,7 @@ def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True):
             yaxis=dict(showbackground=show_background, visible=show_background),
             zaxis=dict(showbackground=show_background, visible=show_background),
         ),
-        legend_title_text="Base",
+        legend_title_text="Component",
         margin=dict(l=0, r=0, b=0, t=30),
     )
     if not show_background:
@@ -493,12 +526,12 @@ def _plot3D(seq, w, opacity = 0.8, savename=None, show_background=True):
 
 
 
-def _plot3D_multiple(seq, w_list, opacity = 0.8, opacity2 = 0.03, savename=None, show_background=True):
+def _plot3D_multiple(seq, w_list, opacity = 0.8, opacity2 = 0.03, savename=None, show_background=True, show_phosphate=True):
     nbp = len(seq)
     fig = go.Figure()
     for enum in range(len(w_list.T)):
         w = w_list[enum]
-        (_, _, Rc, rc, Rw, rw, _, _, _, _)=frames(w)
+        (_, _, Rc, rc, Rw, rw, Rpw, rpw, Rpc, rpc)=frames(w)
         """Display an interactive Plotly figure and optionally save it as HTML."""
         if savename is not None:
             savepath = _html_savepath(savename)
@@ -534,6 +567,11 @@ def _plot3D_multiple(seq, w_list, opacity = 0.8, opacity2 = 0.03, savename=None,
                 name=base, showlegend=enum == 0,
                 text=group["hover"], hovertemplate="%{text}<extra></extra>",
             ))
+        if show_phosphate:
+            _add_phosphate_trace(
+                fig, nbp, Rpw, rpw, Rpc, rpc,
+                opacity if enum == 0 else opacity2, showlegend=enum == 0,
+            )
         fig.update_layout(
             scene=dict(
                 xaxis_title="x (angstrom)", yaxis_title="y (angstrom)",
@@ -542,7 +580,7 @@ def _plot3D_multiple(seq, w_list, opacity = 0.8, opacity2 = 0.03, savename=None,
                 yaxis=dict(showbackground=show_background, visible=show_background),
                 zaxis=dict(showbackground=show_background, visible=show_background),
             ),
-            legend_title_text="Base",
+            legend_title_text="Component",
             margin=dict(l=0, r=0, b=0, t=30),
         )
     if not show_background:

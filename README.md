@@ -109,8 +109,10 @@ self-contained HTML file. If it has no extension, `.html` is added.
 ### Interactive 3D structure
 
 `data.plot3D()` displays an interactive Plotly figure: drag to rotate, zoom,
-and hover over a base to see its strand and base-pair position. The legend
-identifies each base type and can be used to toggle it on or off.
+and hover over a base or phosphate to see its strand and base-pair position.
+The legend identifies each base type and the phosphates and can toggle them.
+Phosphates are also shown in `data.plot3D_traj()`; use `show_phosphate=False`
+with either method to hide them.
 
 To save the interactive figure, use `data.plot3D(savename="structure.html")`.
 Nothing is saved by default; `.html` is added if the name has no extension.

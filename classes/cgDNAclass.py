@@ -151,16 +151,17 @@ class cgDNA:
 ###########################################################################
 #                       3D PLOTS 
 ###########################################################################        
-    def plot3D(self, savename=None, show_background=True):
-        tools._plot3D(self.seq, self.ground_state, savename=savename, show_background=show_background)
+    def plot3D(self, savename=None, show_background=True, show_phosphate=True):
+        tools._plot3D(self.seq, self.ground_state, savename=savename, show_background=show_background,
+                      show_phosphate=show_phosphate)
 
-    def plot3D_traj(self, custom_snapshots = None, savename=None, show_background=False, opacity = 1, opacity2 = 0.03):
+    def plot3D_traj(self, custom_snapshots = None, savename=None, show_background=False, opacity = 1, opacity2 = 0.03, show_phosphate=True):
         if custom_snapshots is not None:
             df_tmp = pd.concat([pd.DataFrame(self.ground_state), custom_snapshots], axis=1, ignore_index=True)
         else:
             df_tmp = pd.concat([pd.DataFrame(self.ground_state), self.mc_samples], axis=1, ignore_index=True)
         tools._plot3D_multiple(self.seq, df_tmp, savename=savename, show_background=show_background, 
-                               opacity = opacity, opacity2 = opacity2)
+                               opacity = opacity, opacity2 = opacity2, show_phosphate=show_phosphate)
 
 
 ###########################################################################
