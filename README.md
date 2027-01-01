@@ -62,7 +62,7 @@ The `cgNA_plus` package can be installed locally from the GitHub repository usin
 ### 1. Clone the repository
 
 ```bash
-gh repo clone rahul2512/cgNA_plus
+git clone rahul2512/cgNA_plus
 cd cgNA_plus
 ```
 
@@ -80,18 +80,19 @@ Once installed, `cgNA_plus` can be imported from any working directory within th
 
 ```python
 from cgNA_plus.classes.cgDNAclass import cgDNA
-import cgNA_plus.modules.cgDNAUtils as tools
+from cgNA_plus.modules.cgnaplus_sugar import load_sugar_models
+from cgNA_plus.modules.visualize_atomistic import view_pdb, view_traj
+from cgNA_plus.modules import cgDNAUtils as tools
 ```
-
-**Note:** The `-e` option enables editable installation and is recommended for development. For a standard installation, omit `-e`.
 
 ## Quick Start
 
-Run `examples_i.py` in the `Examples` directory, and see `input.py` for basic descriptions of the functions.
+Run `example1.ipynb` in the `Examples` directory.
 
-For more details, refer to the code in the `Functions` directory.
+For more details, refer to the code in the `Modules` and `classes` directory.
 
 ### Interactive 2D coordinates
+
 
 `data.plot2D()` displays four interactive six-panel figures for intra,
 inter, Watson phosphate, and Crick phosphate coordinates. Pass additional
@@ -191,15 +192,11 @@ There are also two text files: `README` (this file) and `INSTALLATION`.
 - **`nondim2cur.py`:** Transforms ground-state coordinates from non-dimensional CURVES+ form to standard (dimensional) CURVES+ form.
 - **`ideal_bases.txt`:** Contains ideal coordinates, in the base frame, for the non-hydrogen atoms of T, A, C, G, U, M, N, H, and K.
 
-### 2. Parametersets
+### 2. Parametersets and Sugar_parameters
 
 Contains several parameter sets derived from different MD simulations for a variety of nucleic acids. See [Details on Parameter Sets](#details-on-parameter-sets) below.
 
-### 3. work
-
-You can rename this directory. To run cgDNA, `input.py` must be present in the working directory, and the `current_dir` keyword must be set to the name of that directory.
-
-### 4. Examples
+### 3. Examples
 
 Contains two sample sequences and all their outputs. These examples can be used as templates for further work.
 

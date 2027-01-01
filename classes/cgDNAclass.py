@@ -348,7 +348,16 @@ class cgDNA:
         plt.show()
         plt.close()
         return s,ttc,tt0
-        
+
+###########################################################################
+#                       Groove Widths computation  
+###########################################################################     
+    def GrooveWidths(self, custom_sample = None, pos=None, plot=False, array = False):
+        if custom_sample is None:
+            custom_sample = self.ground_state
+        minG, maxG = tools.GrooveWidths_CS(custom_sample, pos=pos, plot=plot, array=array)
+        return minG, maxG
+
 ###########################################################################
 #                       MAKE PDB  
 ###########################################################################     
